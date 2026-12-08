@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import * as api from './api.js'
+import Button from './components/Button.jsx'
 import Header from './components/Header.jsx'
 import HowToPlay from './components/HowToPlay.jsx'
+import LatestTops from './components/LatestTops.jsx'
 import ModerationPage from './components/ModerationPage.jsx'
-import RankingList from './components/RankingList.jsx'
+import Rankings from './components/Rankings.jsx'
 import ResetPasswordForm from './components/ResetPasswordForm.jsx'
 import SubmitCard from './components/SubmitCard.jsx'
 import TopCard from './components/TopCard.jsx'
 import VerifyEmail from './components/VerifyEmail.jsx'
 import { useAuth } from './context/AuthContext.jsx'
-import { formatDuration } from './format.js'
 
 // links from the emails: /?verify=<token> or /?reset=<token>
 const readLinkFromUrl = () => {
@@ -38,10 +39,10 @@ export default function App () {
 
   const load = useCallback(async () => {
     try {
-      const [top, ranking, timeRanking] = await Promise.all([
-        api.getTop(), api.getRanking(), api.getTimeRanking()
+      const [top, history, ranking, timeRanking] = await Promise.all([
+        api.getTop(), api.getHistory(), api.getRanking(), api.getTimeRanking()
       ])
-      setData({ top, ranking, timeRanking })
+      setData({ top, history, ranking, timeRanking })
       setError(null)
     } catch (e) {
       setError(e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor.' : e.message)
@@ -50,8 +51,6 @@ export default function App () {
 
   // the moderation view loads its own data
   useEffect(() => { if (!onModeration) load() }, [load])
-
-  const sightings = data?.ranking.find((r) => r.username === data.top?.user)?.tops ?? 0
 
   if (link) {
     const closeLink = () => setLink(null)
@@ -100,35 +99,27 @@ export default function App () {
     <>
       <Header />
       <main className='page'>
-        {/* outside the data block: it shows even if loading fails. Visitors get it first */}
-        {!username && <HowToPlay />}
         {error && <p className='error' role='alert'>{error}</p>}
         {!data && !error && <p className='muted'>Cargando…</p>}
+        {/* two columns on wide screens; on phones they stack in this same order */}
         {data && (
-          <>
-            <div className='row'>
-              <TopCard top={data.top} sightings={sightings} />
+          <div className='columns'>
+            <div className='column'>
+              <TopCard top={data.top} />
+              <Button href='#submit' className='cta'>Registrar nueva patente</Button>
             </div>
-            <div className='row'>
-              <div className='narrow'><SubmitCard /></div>
-              <section className='card wide' id='rankings'>
-                <div className='label'>Rankings</div>
-                <div className='rankings'>
-                  <RankingList
-                    title='Más avistamientos'
-                    rows={data.ranking.map((r) => ({ name: r.username, value: r.tops }))}
-                  />
-                  <RankingList
-                    title='Más tiempo como punta'
-                    rows={data.timeRanking.map((r) => ({ name: r.username, value: formatDuration(r.totalMs) }))}
-                  />
-                </div>
-              </section>
+            <div className='column'>
+              <LatestTops history={data.history} top={data.top} />
+              <Rankings ranking={data.ranking} timeRanking={data.timeRanking} />
             </div>
-          </>
+          </div>
         )}
-        {/* a different position remounts it on login, so it starts collapsed */}
-        {username && <HowToPlay />}
+        <div className='columns'>
+          {data && <div className='column'><SubmitCard /></div>}
+          {/* outside the data block: it shows even if loading fails. Open for visitors, collapsed
+              for players; the key remounts it on login/logout so it takes the new default */}
+          <div className='column'><HowToPlay key={username ? 'player' : 'visitor'} /></div>
+        </div>
       </main>
     </>
   )

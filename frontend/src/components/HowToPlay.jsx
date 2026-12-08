@@ -17,7 +17,7 @@ function PlateSequence ({ plates, className = 'plate-examples' }) {
       {plates.map((plate, i) => (
         <Fragment key={plate}>
           {i > 0 && <span className='plate-sign' aria-hidden='true'>{'<'}</span>}
-          <div className='plate-example'><Plate plate={plate} /></div>
+          <div className='plate-example'><Plate plate={plate} size='sm' /></div>
         </Fragment>
       ))}
     </div>
