@@ -1,0 +1,65 @@
+/*
+ * Locos x Patentes — design tokens
+ * Source: DESIGN.md (same folder). Dark background, single yellow accent,
+ * the license plate as the main element. No shadows or gradients.
+ *
+ * Fonts (Barlow Condensed 600/700, Barlow 400/500/600) are loaded from
+ * Google Fonts in index.html; this file only references them.
+ */
+
+:root {
+  /* Colors */
+  --color-bg: #14161a;       /* page background; text on yellow */
+  --color-surface: #1e2128;  /* cards */
+  --color-border: #2a2e36;   /* dividers */
+  --color-text: #f2f0ea;     /* primary text */
+  --color-muted: #a9adb5;    /* secondary text */
+  --color-accent: #f5c400;   /* primary button, section titles, first place */
+  --color-on-accent: var(--color-bg);
+  --color-error: #ff8a80;    /* errors, rejections */
+  --color-success: #7ddc8f;  /* approvals */
+
+  /* License plate */
+  --color-plate-paper: #f7f7f4;
+  --color-plate-ink: #111111;   /* letters and border */
+  --color-plate-band: #1e4fa8;  /* "ARGENTINA" band */
+
+  /* Font families */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; /* plates, numbers, buttons, titles; uppercase */
+  --font-body: 'Barlow', system-ui, sans-serif;
+
+  /* Font weights */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Font sizes */
+  --font-size-plate-min: 56px;  /* large plate: 56–100px */
+  --font-size-plate-max: 100px;
+  --font-size-stat: 26px;       /* highlighted number, 700 */
+  --font-size-button: 22px;     /* button, 700 */
+  --font-size-section: 15px;    /* section title, 600 */
+  --font-size-body: 16px;       /* text, 400 */
+  --font-size-small: 14px;      /* small text, 400 */
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-md: 12px;     /* buttons, inputs */
+  --radius-lg: 16px;     /* inner boxes, photos */
+  --radius-2xl: 24px;    /* cards */
+  --radius-pill: 999px;  /* badges */
+
+  /* Sizes */
+  --control-height: 48px;     /* buttons and inputs */
+  --control-height-lg: 56px;  /* primary button */
+  --page-max: 1200px;         /* max content width */
+}
