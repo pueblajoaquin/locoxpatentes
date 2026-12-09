@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import * as api from '../api.js'
 import { formatDate, formatPlate } from '../format.js'
+import Badge from './Badge.jsx'
 import Plate from './Plate.jsx'
 
 const OTHER = 'Otro'
@@ -40,7 +41,7 @@ function PendingItem ({ item, busy, onApprove, onReject }) {
         <div className='mod-meta'>
           <strong>{item.user ?? 'Desconocido'}</strong>
           <span className='muted'>{formatDate(item.createdAt)}</span>
-          {!item.newerThanTop && <span className='badge superseded'>Ya superada</span>}
+          {!item.newerThanTop && <Badge status='superseded'>Ya superada</Badge>}
         </div>
 
         {item.isOwn && <p className='muted'>No podés moderar tus envíos.</p>}
@@ -77,7 +78,7 @@ function PendingItem ({ item, busy, onApprove, onReject }) {
               <button type='button' className='button' disabled={busy} onClick={() => onApprove(item.id)}>
                 Confirmar aprobación
               </button>
-              <button type='button' className='button secondary' disabled={busy} onClick={() => setMode(null)}>
+              <button type='button' className='button outline' disabled={busy} onClick={() => setMode(null)}>
                 Cancelar
               </button>
             </div>
@@ -104,7 +105,7 @@ function PendingItem ({ item, busy, onApprove, onReject }) {
               <button className='button danger' disabled={busy || (detailRequired && !trimmed)}>
                 Confirmar rechazo
               </button>
-              <button type='button' className='button secondary' disabled={busy} onClick={() => setMode(null)}>
+              <button type='button' className='button outline' disabled={busy} onClick={() => setMode(null)}>
                 Cancelar
               </button>
             </div>

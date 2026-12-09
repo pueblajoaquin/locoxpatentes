@@ -14,3 +14,11 @@ export const formatDuration = (ms) => {
 
 export const formatDate = (iso) =>
   new Date(iso).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })
+
+// "2 dic, 16:39" (no year: the home only shows recent dates)
+export const formatDayTime = (iso) =>
+  new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+// "26 nov"
+export const formatDay = (iso) =>
+  new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })

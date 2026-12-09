@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react'
 
 import * as api from '../api.js'
 import { formatDate, formatPlate } from '../format.js'
-
-const STATUS_LABELS = {
-  pending: 'Pendiente',
-  approved: 'Aprobada',
-  rejected: 'Rechazada',
-  superseded: 'Superada'
-}
+import Badge from './Badge.jsx'
 
 // latest sightings of the logged-in user; `refreshKey` changes after each new submission
 export default function MySightings ({ refreshKey }) {
@@ -46,7 +40,7 @@ export default function MySightings ({ refreshKey }) {
                   <span className='muted help'>Motivo: {s.rejectReason}</span>
                 )}
               </div>
-              <span className={`badge ${s.status}`}>{STATUS_LABELS[s.status] ?? s.status}</span>
+              <Badge status={s.status} />
             </li>
           ))}
         </ul>
