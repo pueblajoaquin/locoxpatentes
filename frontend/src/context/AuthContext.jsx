@@ -20,6 +20,10 @@ export const AuthProvider = ({ children }) => {
   const [emailVerified, setEmailVerified] = useState(() => readFlag(EMAIL_VERIFIED_KEY))
   const [hasEmail, setHasEmail] = useState(() => readFlag(HAS_EMAIL_KEY))
   const [isModerator, setIsModerator] = useState(() => readFlag(IS_MODERATOR_KEY))
+  // login/register dialog (AuthDialog, rendered by the Header): null | 'login' | 'register'
+  const [authMode, setAuthMode] = useState(null)
+  const openAuth = (mode = 'login') => setAuthMode(mode)
+  const closeAuth = () => setAuthMode(null)
 
   const saveEmailState = ({ emailVerified, hasEmail }) => {
     localStorage.setItem(EMAIL_VERIFIED_KEY, String(Boolean(emailVerified)))
@@ -61,7 +65,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ username, emailVerified, hasEmail, isModerator, login, register, logout, markEmailPending, markEmailVerified }}
+      value={{ username, emailVerified, hasEmail, isModerator, login, register, logout, markEmailPending, markEmailVerified, authMode, openAuth, closeAuth }}
     >
       {children}
     </AuthContext.Provider>
