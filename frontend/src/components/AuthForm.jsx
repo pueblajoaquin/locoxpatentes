@@ -4,8 +4,14 @@ import * as api from '../api.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import VerificationNotice from './VerificationNotice.jsx'
 
+const TITLES = {
+  login: 'Iniciar sesión',
+  register: 'Crear cuenta',
+  forgot: 'Recuperar contraseña'
+}
+
 const INTROS = {
-  login: 'Iniciá sesión para enviar un avistamiento.',
+  login: 'Entrá con tu usuario para enviar avistamientos.',
   register: 'Creá tu cuenta. Te vamos a mandar un correo para verificarla.',
   forgot: 'Ingresá tu correo y te mandamos un link para cambiar la contraseña.'
 }
@@ -16,9 +22,10 @@ const SUBMIT_LABELS = {
   forgot: 'Enviar link'
 }
 
-export default function AuthForm () {
+// lives in AuthDialog; `titleId` lets the dialog point aria-labelledby at the heading
+export default function AuthForm ({ initialMode = 'login', titleId }) {
   const { login, register } = useAuth()
-  const [mode, setMode] = useState('login') // 'login' | 'register' | 'forgot'
+  const [mode, setMode] = useState(initialMode) // 'login' | 'register' | 'forgot'
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -78,9 +85,10 @@ export default function AuthForm () {
 
   return (
     <>
+      <h2 className='label' id={titleId}>{TITLES[mode]}</h2>
       {pending && <VerificationNotice key={pending.email} email={pending.email || undefined} />}
       <form onSubmit={submit}>
-        <p className='muted'>{INTROS[mode]}</p>
+        <p className='muted auth-intro'>{INTROS[mode]}</p>
 
         {mode !== 'forgot' && (
           <>

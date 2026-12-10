@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import * as api from '../api.js'
 import { useAuth } from '../context/AuthContext.jsx'
-import AuthForm from './AuthForm.jsx'
+import Button from './Button.jsx'
 import MySightings from './MySightings.jsx'
 import VerificationNotice from './VerificationNotice.jsx'
 
@@ -62,7 +62,7 @@ function AddEmailForm () {
 }
 
 export default function SubmitCard () {
-  const { username, emailVerified, markEmailPending } = useAuth()
+  const { username, emailVerified, markEmailPending, openAuth } = useAuth()
   // bumped after each submission so "Mis envíos" reloads
   const [sent, setSent] = useState(0)
   const [plate, setPlate] = useState('')
@@ -99,7 +99,15 @@ export default function SubmitCard () {
   return (
     <section className='card' id='submit'>
       <div className='label'>Enviar avistamiento</div>
-      {!username && <AuthForm />}
+      {!username && (
+        <>
+          <p className='muted'>Iniciá sesión para enviar las patentes que veas.</p>
+          <div className='actions'>
+            <Button onClick={() => openAuth('login')}>Iniciar sesión</Button>
+            <Button variant='outline' onClick={() => openAuth('register')}>Crear cuenta</Button>
+          </div>
+        </>
+      )}
       {username && !emailVerified && <AddEmailForm />}
       {username && emailVerified && (
         <form onSubmit={submit}>

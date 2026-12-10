@@ -22,20 +22,57 @@ a { color: inherit; }
    the bar; wide (container query on .header): links inline, no ☰ */
 .header { container-type: inline-size; position: sticky; top: 0; z-index: 10; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
 .header-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); max-width: var(--page-max); margin: 0 auto; padding: var(--space-3) var(--space-4); }
-.logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; font-size: 22px; font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
-.logo-img { width: 38px; height: 38px; }
+/* takes the free space (basis 0: it never pushes the buttons to a second row); the name shrinks
+   a bit on small phones and wraps on 320px */
+.logo { flex: 1 1 0; display: inline-flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; font-size: clamp(18px, 5.6cqw, 22px); line-height: 1.1; font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
+.logo-img { flex: none; width: 38px; height: 38px; }
 .menu-button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; }
 .nav { display: none; flex-basis: 100%; flex-direction: column; margin-top: var(--space-2); }
 /* open menu on phones: scrolls inside if the screen is too short (69px = header bar) */
 .nav.open { display: flex; max-height: calc(100dvh - 69px); overflow-y: auto; }
-.nav a, .nav-logout { display: flex; align-items: center; min-height: 44px; color: var(--color-muted); text-decoration: none; border-top: 1px solid var(--color-border); }
-.nav-logout { background: none; border-width: 1px 0 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }
-.nav a:hover, .nav-logout:hover { color: var(--color-text); }
+.nav a { display: flex; align-items: center; min-height: 44px; color: var(--color-muted); text-decoration: none; border-top: 1px solid var(--color-border); }
+.nav a:hover { color: var(--color-text); }
+
+/* Account (right of the bar, always visible). Narrow: icon/avatar only, the label stays for
+   screen readers; from 560px it shows "Ingresar" or the username */
+.account { position: relative; flex: none; }
+.account-login, .account-button { display: flex; align-items: center; gap: var(--space-2); min-width: 44px; height: 44px; padding: 0 var(--space-1); background: none; color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-md); font: var(--font-weight-semibold) 18px var(--font-display); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+.account-login { justify-content: center; }
+.account-login:hover, .account-button:hover, .account-button[aria-expanded='true'] { border-color: var(--color-muted); }
+.account-button .avatar { width: 32px; height: 32px; font-size: 17px; }
+.account-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.account-caret { display: none; color: var(--color-muted); }
+/* dropdown: a bordered box below the button, aligned to its right edge (no shadows) */
+.account-menu { position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: 1; width: max-content; min-width: 240px; max-width: calc(100vw - 2 * var(--space-4)); display: flex; flex-direction: column; padding: var(--space-2) var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.account-menu-head { display: flex; flex-direction: column; padding: var(--space-2) 0 var(--space-3); overflow-wrap: anywhere; }
+.account-warning { color: var(--color-accent); }
+.account-menu a, .account-menu button { display: flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; border-top: 1px solid var(--color-border); color: var(--color-muted); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.account-menu a:hover, .account-menu button:hover { color: var(--color-text); }
+
+@container (min-width: 560px) {
+  .account-login, .account-button { padding: 0 var(--space-3); }
+  .account-button { padding-left: var(--space-1); }
+  .account-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; max-width: 160px; text-overflow: ellipsis; }
+  .account-button .account-label { overflow: hidden; }
+  .account-caret { display: block; }
+}
 @container (min-width: 760px) {
   .menu-button { display: none; }
   .nav, .nav.open { display: flex; flex-direction: row; flex-wrap: wrap; flex-basis: auto; gap: 0 var(--space-5); margin-top: 0; max-height: none; overflow: visible; }
-  .nav a, .nav-logout { border-top: 0; }
+  .nav a { border-top: 0; }
+  /* links first, account last */
+  .account { order: 1; margin-left: var(--space-3); }
 }
+
+/* login / register dialog (AuthDialog): a card centered over the page */
+.auth-dialog { width: calc(100% - 2 * var(--space-4)); max-width: 440px; max-height: calc(100dvh - 2 * var(--space-4)); padding: 0; border: 0; border-radius: var(--radius-2xl); background: var(--color-surface); color: var(--color-text); }
+/* not a token: translucent page background behind the dialog */
+.auth-dialog::backdrop { background: rgb(20 22 26 / .85); }
+.auth-dialog-body { position: relative; padding: var(--space-6); }
+.auth-dialog .label { padding-right: 44px; }
+.auth-dialog .auth-intro { margin-top: 0; }
+.auth-dialog-close { position: absolute; top: var(--space-3); right: var(--space-3); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--color-border); background: none; color: var(--color-text); font-size: 26px; line-height: 1; cursor: pointer; }
+.auth-dialog-close:hover { border-color: var(--color-muted); }
 
 /* single column; cards grow on wide screens (container query on .page) */
 .page { container-type: inline-size; max-width: var(--page-max); margin: 0 auto; padding: var(--space-4) var(--space-4) 48px; display: flex; flex-direction: column; gap: var(--space-4); }

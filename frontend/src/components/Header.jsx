@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import { useAuth } from '../context/AuthContext.jsx'
+import AccountMenu from './AccountMenu.jsx'
+import AuthDialog from './AuthDialog.jsx'
 
 // `moderation`: rendered inside the /moderacion view, where the home anchors don't exist.
 // Narrow screens show a ☰ button that opens the links below the bar; wide ones show the links
-// inline (container query on .header, see styles.css).
+// inline (container query on .header, see styles.css). The account menu stays visible at every
+// width; the login dialog it opens lives here so every view can open it.
 export default function Header ({ moderation = false }) {
-  const { username, isModerator, logout } = useAuth()
   const [open, setOpen] = useState(false)
 
   // Esc closes the menu
@@ -17,7 +18,7 @@ export default function Header ({ moderation = false }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
-  // a click on any link (or on logout) closes it
+  // a click on any link closes it
   const close = () => setOpen(false)
 
   return (
@@ -25,8 +26,9 @@ export default function Header ({ moderation = false }) {
       <div className='header-bar'>
         <a className='logo' href={moderation ? '/' : '#top'}>
           <img className='logo-img' src='/favicon.svg' alt='' width='38' height='38' />
-          Locos x Patentes
+          <span className='logo-text'>Locos x Patentes</span>
         </a>
+        <AccountMenu moderation={moderation} />
         <button
           type='button'
           className='menu-button'
@@ -39,7 +41,7 @@ export default function Header ({ moderation = false }) {
             <path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
           </svg>
         </button>
-        <nav id='site-nav' className={open ? 'nav open' : 'nav'} onClick={(e) => { if (e.target.closest('a, button')) close() }}>
+        <nav id='site-nav' className={open ? 'nav open' : 'nav'} onClick={(e) => { if (e.target.closest('a')) close() }}>
           {moderation
             ? <a href='/'>Inicio</a>
             : (
@@ -48,16 +50,11 @@ export default function Header ({ moderation = false }) {
                 <a href='#submit'>Enviar</a>
                 <a href='#rankings'>Rankings</a>
                 <a href='#como-jugar'>Cómo se juega</a>
-                {isModerator && <a href='/moderacion'>Moderación</a>}
               </>
               )}
-          {username && (
-            <button type='button' className='nav-logout' onClick={logout}>
-              {username} · Cerrar sesión
-            </button>
-          )}
         </nav>
       </div>
+      <AuthDialog />
     </header>
   )
 }
