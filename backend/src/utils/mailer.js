@@ -95,6 +95,27 @@ export const sendDecisionEmail = (user, sighting) => {
   })
 }
 
+// tells the author of the previous top that a newer plate replaced it
+// (it keeps status 'approved': its time as top and its rank stay)
+export const sendFormerTopEmail = (user, previousSighting, newSighting) => {
+  if (!user?.email || !user.emailVerified) return Promise.resolve(false)
+
+  const plate = formatPlate(previousSighting.licensePlate)
+  const newTopPlate = formatPlate(newSighting.licensePlate)
+  const name = escapeHtml(user.username)
+  const text = `Tu avistamiento ${plate} fue superado por ${newTopPlate}, que es la nueva punta.\n\n` +
+    'Tu tiempo como punta queda registrado en el ranking.'
+
+  return send({
+    to: user.email,
+    subject: `Tu avistamiento ${plate} fue superado`,
+    text: `Hola ${user.username},\n\n${text}`,
+    html: `<p>Hola ${name},</p>` +
+      `<p>Tu avistamiento ${escapeHtml(plate)} fue superado por <strong>${escapeHtml(newTopPlate)}</strong>, que es la nueva punta.</p>` +
+      '<p>Tu tiempo como punta queda registrado en el ranking.</p>'
+  })
+}
+
 export const sendVerificationEmail = (user, token) => {
   const link = `${config.APP_URL}/?verify=${token}`
   const name = escapeHtml(user.username)
