@@ -4,7 +4,7 @@ import mongoose from 'mongoose'
 import Sighting from '../models/sighting.model.js'
 import middlewares from '../utils/middlewares.js'
 import { removeStoredFile } from '../utils/upload.js'
-import { sendDecisionEmail } from '../utils/mailer.js'
+import { sendDecisionEmail, sendFormerTopEmail } from '../utils/mailer.js'
 import { toPublic } from './game.controller.js'
 
 const moderationRoutes = Router()
@@ -24,7 +24,10 @@ const oneAtATime = (task) => {
 
 moderationRoutes.use(middlewares.tokenExtractor, middlewares.userExtractor, middlewares.requireModerator)
 
-const findApprovedTop = () => Sighting.findOne({ status: 'approved' }).sort({ sortKey: -1 })
+const findApprovedTop = () =>
+  Sighting.findOne({ status: 'approved' })
+    .sort({ sortKey: -1 })
+    .populate('user', 'username email emailVerified')
 
 // conditional on still being pending: if two moderators decide at once, only one wins.
 // Returns the updated sighting (author populated), or null if somebody else decided first
@@ -135,6 +138,12 @@ moderationRoutes.post('/:id/approve', async (req, res, next) => {
 
       // the approval is done: the author hears about it even if the cleanup below fails
       notifyAuthor(approved)
+
+      // the former top's author hears it was surpassed, unless they are the same author
+      // (who already got the approval mail)
+      if (previousTop?.user && !previousTop.user._id.equals(approved.user?._id)) {
+        sendFormerTopEmail(previousTop.user, previousTop, approved).catch(() => {})
+      }
 
       // only the photo of the current top is kept
       if (previousTop) removeStoredFile(previousTop.photoPath)
