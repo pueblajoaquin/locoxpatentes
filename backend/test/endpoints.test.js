@@ -1342,6 +1342,145 @@ describe('/api/moderation', () => {
       await waitForUnlink() // room for a wrong mail to show up
       assert.equal(sentMails.length, 0)
     })
+
+    test('the previous top author is mailed when a newer plate replaces it, and keeps its rank', async () => {
+      const alice = await loginAsVerified('alice')
+      const bob = await loginAsVerified('bob')
+      await loginAsModerator()
+      await postSighting(alice, 'AB123CD')
+      await waitForMails(sentMails.length + 1) // the notice to the moderator
+      clearSentMails()
+      await approve('AB123CD')
+      await waitForMails(1) // alice's approval
+      clearSentMails()
+
+      await postSighting(bob, 'AC123CD')
+      await approve('AC123CD')
+      await waitForMails(2) // bob's approval and alice's former top
+      await waitForUnlink() // room for a wrong extra mail to show up
+
+      assert.equal(sentMails.length, 2)
+      assert.equal(mailsTo('bob').length, 1)
+      const [mail] = mailsTo('alice')
+      assert.equal(mail.subject, 'Tu avistamiento AB 123 CD fue superado')
+      assert.match(mail.text, /Tu avistamiento AB 123 CD fue superado por AC 123 CD, que es la nueva punta/)
+      assert.match(mail.text, /Tu tiempo como punta queda registrado en el ranking/)
+      assert.match(mail.html, /<strong>AC 123 CD<\/strong>/)
+      assert.match(mail.html, /AB 123 CD/)
+
+      // the old top stays approved: history and rankings still count it
+      assert.ok(await findSighting('AB123CD', 'approved'))
+      const history = await api.get('/api/history')
+      assert.deepEqual(history.body.map((s) => s.plate), ['AC123CD', 'AB123CD'])
+      const ranking = await api.get('/api/ranking')
+      assert.deepEqual(
+        ranking.body.map((r) => [r.username, r.tops]).sort(),
+        [['alice', 1], ['bob', 1]]
+      )
+      const time = (await api.get('/api/ranking/time')).body
+      assert.equal(time.length, 2)
+    })
+
+    test('no former top mail when the same author replaces their own top', async () => {
+      const token = await loginAsVerified()
+      await loginAsModerator()
+      await postSighting(token, 'AB123CD')
+      await waitForMails(sentMails.length + 1) // the notice to the moderator
+      clearSentMails()
+      await approve('AB123CD')
+      await waitForMails(1)
+      clearSentMails()
+
+      await postSighting(token, 'AC123CD')
+      await approve('AC123CD')
+      await waitForMails(1) // only the approval
+      await waitForUnlink() // room for a wrong extra mail to show up
+
+      assert.equal(sentMails.length, 1)
+      assert.match(sentMails[0].subject, /AC 123 CD fue aprobado/)
+      assert.doesNotMatch(sentMails[0].subject, /superado/)
+    })
+
+    test('no former top mail when the previous top author no longer has a verified email', async () => {
+      const alice = await loginAsVerified('alice')
+      const bob = await loginAsVerified('bob')
+      await loginAsModerator()
+      await postSighting(alice, 'AB123CD')
+      await waitForMails(sentMails.length + 1) // the notice to the moderator
+      clearSentMails()
+      await approve('AB123CD')
+      await waitForMails(1) // alice's approval
+      clearSentMails()
+
+      const aliceToken = (await login('alice')).body.token
+      await setEmail(aliceToken, 'new@test.com') // unverified from now on
+      clearSentMails()
+
+      await postSighting(bob, 'AC123CD')
+      await approve('AC123CD')
+      await waitForMails(1) // only bob's approval
+      await waitForUnlink() // room for a wrong extra mail to show up
+
+      assert.equal(sentMails.length, 1)
+      assert.equal(sentMails[0].to, emailOf('bob'))
+    })
+
+    test('no former top mail when the previous top author has no email', async () => {
+      await createLegacyUser('legacy')
+      const legacy = await findUser('legacy')
+      await Sighting.create(storedSighting(legacy, 'AB123CD', { status: 'approved' }))
+      const bob = await loginAsVerified('bob')
+      await loginAsModerator()
+      await postSighting(bob, 'AC123CD')
+      await waitForMails(sentMails.length + 1) // the notice to the moderator
+      clearSentMails()
+
+      await approve('AC123CD')
+      await waitForMails(1) // only bob's approval
+      await waitForUnlink() // room for a wrong extra mail to show up
+
+      assert.equal(sentMails.length, 1)
+      assert.equal(sentMails[0].to, emailOf('bob'))
+    })
+
+    test('no former top mail on rejections, blocked or already decided approvals, or superseded', async () => {
+      const alice = await loginAsVerified('alice')
+      const bob = await loginAsVerified('bob')
+      const mod = await loginAsModerator()
+      await postSighting(alice, 'AB123CD')
+      await waitForMails(sentMails.length + 1) // the notice to the moderator
+      clearSentMails()
+      await approve('AB123CD')
+      await waitForMails(1) // alice's approval
+      clearSentMails()
+
+      await postSighting(bob, 'AC123CD')
+      await postSighting(bob, 'AD123CD')
+      // blocked: an older pending plate was sent before
+      assert.equal((await approveById(mod, await idOf('AD123CD'))).status, 409)
+      // already decided
+      assert.equal((await approveById(mod, (await findSighting('AB123CD', 'approved')).id)).status, 409)
+      await waitForUnlink() // room for wrong mails to show up
+      assert.equal(mailsTo('alice').length, 0)
+
+      // rejection: only bob gets his rejection
+      await reject('AC123CD', 'blurry')
+      await waitForMails(1)
+      await waitForUnlink()
+      assert.equal(mailsTo('alice').length, 0)
+      assert.match(mailsTo('bob')[0].subject, /rechazado/)
+
+      // stale pending older than the top: bob gets the existing superseded mail, never alice
+      clearSentMails()
+      const stale = await Sighting.create(storedSighting(await findUser('bob'), 'AA123CD'))
+      const superseded = await approveById(mod, stale.id)
+      assert.equal(superseded.status, 409)
+      assert.equal(superseded.body.error, 'superseded')
+      await waitForMails(1)
+      await waitForUnlink()
+      assert.equal(mailsTo('alice').length, 0)
+      assert.match(mailsTo('bob')[0].text, /AA 123 CD ya no puede ser punta/)
+    })
   })
 })
 
