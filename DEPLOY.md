@@ -43,7 +43,7 @@ npm ci --omit=dev
 # front: compila directo en backend/dist (Express lo sirve desde ahí)
 cd ../frontend
 npm ci
-npx vite build --outDir ../backend/dist --emptyOutDir
+npm run build
 ```
 
 Con 1 GB de RAM el build puede quedarse sin memoria; si pasa, agregá swap (`sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`). Las dependencias de `frontend/` son solo de build: si querés, borrá `frontend/node_modules` después.
@@ -86,7 +86,7 @@ cd ~/locoxpatentes
 pm2 stop locoxpatentes
 git pull
 (cd backend && npm ci --omit=dev && npm run migrate:moderation)
-(cd frontend && npm ci && npx vite build --outDir ../backend/dist --emptyOutDir)
+(cd frontend && npm ci && npm run build)
 pm2 start ecosystem.config.js
 ```
 
@@ -134,7 +134,7 @@ cd ~/locoxpatentes
 git pull
 (cd backend && npm ci --omit=dev)
 # solo si cambió el front:
-(cd frontend && npm ci && npx vite build --outDir ../backend/dist --emptyOutDir)
+(cd frontend && npm ci && npm run build)
 pm2 reload ecosystem.config.js
 ```
 
