@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import express from 'express'
 import helmet from 'helmet'
@@ -9,12 +10,47 @@ import sightingRoutes from './controllers/sighting.controller.js'
 import moderationRoutes from './controllers/moderation.controller.js'
 import gameRoutes from './controllers/game.controller.js'
 
+import Sighting from './models/sighting.model.js'
+import config from './utils/config.js'
+import plateLogic from './utils/logic.js'
 import middlewares from './utils/middlewares.js'
+import { renderIndex } from './utils/og.js'
 import { uploadDir } from './utils/upload.js'
 
 const app = express()
 
 const distDir = path.join(import.meta.dirname, '..', 'dist')
+const indexPath = path.join(distDir, 'index.html')
+
+// index.html is small and only changes on deploy; re-read it only when its mtime changes
+let indexCache = null
+const readIndex = async () => {
+  const { mtimeMs } = await fs.stat(indexPath)
+  if (!indexCache || indexCache.mtimeMs !== mtimeMs) {
+    indexCache = { mtimeMs, html: await fs.readFile(indexPath, 'utf8') }
+  }
+  return indexCache.html
+}
+
+// ?p= only personalizes the preview when it names the current top (older approved plates stay
+// with status 'approved' in the database, but they are no longer "the top")
+const previewSighting = async (rawPlate) => {
+  if (typeof rawPlate !== 'string' || !rawPlate) return null
+
+  const normalized = plateLogic.normalizePlate(rawPlate)
+  if (!plateLogic.isValidPlate(normalized)) return null
+
+  const top = await Sighting.findOne({ status: 'approved' })
+    .sort({ sortKey: -1 })
+    .populate('user', 'username')
+  if (!top || top.licensePlate !== normalized) return null
+
+  return {
+    plate: top.licensePlate,
+    username: top.user?.username ?? '',
+    createdAt: top.createdAt
+  }
+}
 
 // behind Nginx: trust one proxy hop so req.ip (rate limit) is the real client IP
 app.set('trust proxy', 1)
@@ -101,9 +137,16 @@ app.use('/api/moderation', moderationRoutes)
 app.use('/api', gameRoutes)
 
 // SPA fallback: any other GET returns index.html (never for /api or /uploads)
-app.get(/^\/(?!api(\/|$)|uploads(\/|$)).*/, (req, res, next) => {
+app.get(/^\/(?!api(\/|$)|uploads(\/|$)).*/, async (req, res, next) => {
   res.set('Cache-Control', 'no-cache')
-  res.sendFile(path.join(distDir, 'index.html'), (error) => error && next())
+  try {
+    const html = await readIndex()
+    const sighting = await previewSighting(req.query.p)
+    res.set('Content-Type', 'text/html; charset=utf-8')
+    res.send(renderIndex(html, { appUrl: config.APP_URL, sighting }))
+  } catch (error) {
+    next(error)
+  }
 })
 
 // central error middleware: must come after the routes
