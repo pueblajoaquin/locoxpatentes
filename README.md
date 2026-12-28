@@ -54,6 +54,10 @@ The endpoint tests wipe the database in `TEST_MONGODB_URL`, so it must be differ
 - `GET /api/ranking` - times being the top, per user
 - `GET /api/ranking/time` - total time as the top, per user
 
+## Sharing previews
+
+When the app serves `index.html`, Express injects the Open Graph and Twitter Card metas using `APP_URL`, with `frontend/public/og-image.png` as the preview image. `/?p=AB123CD` shows the current top plate and its author in the preview; any other value gets the base preview. Social networks cache previews per URL, so refreshing a cached link may need a debugger tool or a new query parameter.
+
 ## Deploy
 
 See [DEPLOY.md](DEPLOY.md).
