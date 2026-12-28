@@ -30,10 +30,17 @@ export default function App () {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
 
-  // the token is already in state: take it out of the address bar and the history
+  // the token is already in state: take it out of the address bar and the history;
+  // keep ?p= from shared links in the address bar
   useEffect(() => {
-    if (window.location.search) {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('verify') || params.get('reset')) {
       window.history.replaceState(null, '', window.location.pathname)
+      return
+    }
+    const plate = params.get('p')
+    if (plate) {
+      window.history.replaceState(null, '', `${window.location.pathname}?p=${encodeURIComponent(plate)}`)
     }
   }, [])
 
