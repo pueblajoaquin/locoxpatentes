@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react'
 import AccountMenu from './AccountMenu.jsx'
 import AuthDialog from './AuthDialog.jsx'
 
-// `moderation`: rendered inside the /moderacion view, where the home anchors don't exist.
-// Narrow screens show a ☰ button that opens the links below the bar; wide ones show the links
-// inline (container query on .header, see styles.css). The account menu stays visible at every
-// width; the login dialog it opens lives here so every view can open it.
-export default function Header ({ moderation = false }) {
+// `moderation` / `info`: rendered inside the /moderacion and /info views, where the home
+// anchors don't exist. Narrow screens show a ☰ button that opens the links below the bar; wide ones
+// show the links inline (container query on .header, see styles.css). The account menu stays visible
+// at every width; the login dialog it opens lives here so every view can open it.
+export default function Header ({ moderation = false, info = false }) {
   const [open, setOpen] = useState(false)
+  const prefix = info ? '/#' : '#'
 
   // Esc closes the menu
   useEffect(() => {
@@ -24,11 +25,11 @@ export default function Header ({ moderation = false }) {
   return (
     <header className='header'>
       <div className='header-bar'>
-        <a className='logo' href={moderation ? '/' : '#top'}>
+        <a className='logo' href={moderation || info ? '/' : '#top'}>
           <img className='logo-img' src='/favicon.svg' alt='' width='38' height='38' />
           <span className='logo-text'>Locos x Patentes</span>
         </a>
-        <AccountMenu moderation={moderation} />
+        <AccountMenu moderation={moderation} info={info} />
         <button
           type='button'
           className='menu-button'
@@ -46,10 +47,10 @@ export default function Header ({ moderation = false }) {
             ? <a href='/'>Inicio</a>
             : (
               <>
-                <a href='#top'>Punta actual</a>
-                <a href='#submit'>Enviar</a>
-                <a href='#rankings'>Rankings</a>
-                <a href='#como-jugar'>Cómo se juega</a>
+                <a href={`${prefix}top`}>Punta actual</a>
+                <a href={`${prefix}submit`}>Enviar</a>
+                <a href={`${prefix}rankings`}>Rankings</a>
+                <a href='/info' aria-current={info ? 'page' : undefined}>Info</a>
               </>
               )}
         </nav>

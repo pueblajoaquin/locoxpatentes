@@ -5,8 +5,8 @@ import Avatar from './Avatar.jsx'
 
 // right side of the header. Without a session: "Ingresar" opens the login dialog.
 // With one: avatar + name, which drops down the account links and logout.
-// `moderation`: rendered in /moderacion, where the home anchors need the "/" in front.
-export default function AccountMenu ({ moderation = false }) {
+// `moderation` / `info`: rendered in /moderacion and /info, where the home anchors need the "/" in front.
+export default function AccountMenu ({ moderation = false, info = false }) {
   const { username, emailVerified, isModerator, logout, openAuth } = useAuth()
   const [open, setOpen] = useState(false)
   const root = useRef(null)
@@ -38,7 +38,7 @@ export default function AccountMenu ({ moderation = false }) {
     )
   }
 
-  const home = moderation ? '/' : ''
+  const home = moderation || info ? '/' : ''
   return (
     <div className='account' ref={root}>
       <button

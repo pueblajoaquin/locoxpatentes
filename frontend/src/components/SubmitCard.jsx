@@ -36,19 +36,19 @@ function AddEmailForm () {
 
   if (!editing) {
     return (
-      <>
+      <div className='submit-email'>
         <VerificationNotice
           key={sentTo ?? ''}
           email={sentTo ?? undefined}
           text='Te enviamos un correo. Abrí el link para habilitar los envíos.'
         />
         <button type='button' className='link-button' onClick={() => setEditing(true)}>Usar otro correo</button>
-      </>
+      </div>
     )
   }
 
   return (
-    <form onSubmit={submit}>
+    <form className='submit-email' onSubmit={submit}>
       <p className='muted'>Agregá y verificá tu correo para enviar avistamientos.</p>
       <label htmlFor='add-email'>Correo</label>
       <input id='add-email' className='input' type='email' value={email} onChange={(e) => setEmail(e.target.value)} autoComplete='email' required />
@@ -96,8 +96,16 @@ export default function SubmitCard () {
     }
   }
 
+  const verified = username && emailVerified
+  const cardClass = [
+    'card',
+    'submit-card',
+    !username && 'is-visitor',
+    verified && 'has-sightings'
+  ].filter(Boolean).join(' ')
+
   return (
-    <section className='card' id='submit'>
+    <section className={cardClass} id='submit'>
       <div className='label'>Enviar avistamiento</div>
       {!username && (
         <>

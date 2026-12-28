@@ -69,6 +69,9 @@ app.use(helmet({
 // health check for monitoring: before the rate limit so probes don't use up the quota
 app.get('/health', (req, res) => res.json({ status: 'ok' }))
 
+// old FAQ route: the questions now live on the info page
+app.get('/preguntas', (req, res) => res.redirect(301, '/info#preguntas'))
+
 // front build: before the rate limit, so loading the page doesn't use up the quota
 // hashed assets never change; index.html must be revalidated so a new deploy is picked up
 app.use(express.static(distDir, {

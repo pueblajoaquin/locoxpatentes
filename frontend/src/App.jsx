@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import * as api from './api.js'
 import Button from './components/Button.jsx'
 import Header from './components/Header.jsx'
-import HowToPlay from './components/HowToPlay.jsx'
+import InfoPage from './components/InfoPage.jsx'
 import LatestTops from './components/LatestTops.jsx'
 import ModerationPage from './components/ModerationPage.jsx'
 import Rankings from './components/Rankings.jsx'
@@ -21,8 +21,17 @@ const readLinkFromUrl = () => {
   return null
 }
 
-// no router: the moderation panel is the only other view and its links reload the page
-const onModeration = window.location.pathname.replace(/\/+$/, '') === '/moderacion'
+// no router: the moderation panel and the info page are the other views and their links reload the page
+const rawPath = window.location.pathname.replace(/\/+$/, '')
+
+// the old FAQ route moved into /info: the server redirects it, this covers the dev server too
+if (rawPath === '/preguntas') {
+  window.history.replaceState(null, '', '/info#preguntas')
+}
+
+const path = rawPath === '/preguntas' ? '/info' : rawPath
+const onModeration = path === '/moderacion'
+const onInfo = path === '/info'
 
 export default function App () {
   const { username, isModerator } = useAuth()
@@ -52,12 +61,12 @@ export default function App () {
       setData({ top, history, ranking, timeRanking })
       setError(null)
     } catch (e) {
-      setError(e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor.' : e.message)
+      setError(e.message)
     }
   }, [])
 
-  // the moderation view loads its own data
-  useEffect(() => { if (!onModeration) load() }, [load])
+  // the moderation and info views don't load the home data
+  useEffect(() => { if (!onModeration && !onInfo) load() }, [onModeration, onInfo, load])
 
   if (link) {
     const closeLink = () => setLink(null)
@@ -72,6 +81,17 @@ export default function App () {
                 : <ResetPasswordForm token={link.token} onDone={closeLink} />}
             </div>
           </div>
+        </main>
+      </>
+    )
+  }
+
+  if (onInfo) {
+    return (
+      <>
+        <Header info />
+        <main className='page'>
+          <InfoPage />
         </main>
       </>
     )
@@ -114,6 +134,7 @@ export default function App () {
             <div className='column'>
               <TopCard top={data.top} />
               <Button href='#submit' className='cta'>Registrar nueva patente</Button>
+              <Button variant='outline' href='/info#como-jugar' className='cta'>Cómo se juega</Button>
             </div>
             <div className='column'>
               <LatestTops history={data.history} top={data.top} />
@@ -121,12 +142,11 @@ export default function App () {
             </div>
           </div>
         )}
-        <div className='columns'>
-          {data && <div className='column'><SubmitCard /></div>}
-          {/* outside the data block: it shows even if loading fails. Open for visitors, collapsed
-              for players; the key remounts it on login/logout so it takes the new default */}
-          <div className='column'><HowToPlay key={username ? 'player' : 'visitor'} /></div>
-        </div>
+        {data && (
+          <div className='columns'>
+            <div className='column'><SubmitCard /></div>
+          </div>
+        )}
       </main>
     </>
   )

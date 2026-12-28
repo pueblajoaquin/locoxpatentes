@@ -35,8 +35,7 @@
   --font-weight-bold: 700;
 
   /* Font sizes */
-  --font-size-plate-min: 56px;  /* large plate: 56–100px */
-  --font-size-plate-max: 100px;
+  --font-size-plate-max: 100px; /* large plate: fills container up to 100px */
   --font-size-stat: 26px;       /* highlighted number, 700 */
   --font-size-button: 22px;     /* button, 700 */
   --font-size-section: 15px;    /* section title, 600 */

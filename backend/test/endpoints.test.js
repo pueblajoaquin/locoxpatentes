@@ -283,6 +283,7 @@ describe('POST /api/users/verify-email', () => {
     const res = await verifyEmail(verifyTokenFor())
 
     assert.equal(res.status, 200)
+    assert.equal(res.body.username, 'tester')
     const user = await findUser()
     assert.equal(user.emailVerified, true)
     assert.equal(user.verifyTokenHash, undefined)
@@ -920,6 +921,7 @@ describe('GET /api/top, /api/history and /api/ranking', () => {
 
     const res = await api.get('/api/history')
     assert.deepEqual(res.body.map((s) => s.plate), ['AC123CD', 'AB123CD'])
+    for (const item of res.body) assert.equal(typeof item.durationMs, 'number')
   })
 
   test('/history lists at most the latest 50', async () => {
@@ -931,6 +933,30 @@ describe('GET /api/top, /api/history and /api/ranking', () => {
     assert.equal(res.body.length, 50)
     assert.equal(res.body[0].plate, 'AA000AA') // the newest
     assert.equal(res.body[0].photoUrl, '/uploads/x.png')
+    for (const item of res.body) assert.equal(typeof item.durationMs, 'number')
+  })
+
+  test('/history closes durations against all approved sightings, not only the 50 returned', async () => {
+    const user = await User.create({ username: 'alice', passwordHash: 'x' })
+    const base = Date.now()
+    const plates = manyPlates(51) // AA000AA .. AA050AA
+    // AA000..AA049 were created one second apart, ending one second ago; AA050 is the
+    // current top but was sent a day earlier, so it is not among the 50 newest by createdAt.
+    await Sighting.insertMany(plates.map((plate, i) => {
+      const createdAt = i === 50
+        ? new Date(base - 24 * 3600 * 1000)
+        : new Date(base - (50 - i) * 1000)
+      return storedSighting(user, plate, { status: 'approved', createdAt })
+    }))
+
+    const res = await api.get('/api/history')
+    assert.equal(res.body.length, 50)
+    const byPlate = new Map(res.body.map((s) => [s.plate, s]))
+    assert.equal(byPlate.has('AA050AA'), false)
+    // AA050AA starts when AA049AA did (clamped), so AA049AA lasts 0 instead of up to now
+    assert.equal(byPlate.get('AA049AA').durationMs, 0)
+    // and AA000AA ends when AA001AA starts, exactly 1s later
+    assert.equal(byPlate.get('AA000AA').durationMs, 1000)
   })
 
   test('ignore pending, rejected and superseded sightings', async () => {
@@ -1686,6 +1712,12 @@ describe('app', () => {
     assert.equal(res.headers['x-content-type-options'], 'nosniff')
     assert.match(res.headers['content-security-policy'], /fonts\.googleapis\.com/)
     assert.equal(res.headers['x-powered-by'], undefined)
+  })
+
+  test('the old /preguntas route redirects to the info page', async () => {
+    const res = await api.get('/preguntas')
+    assert.equal(res.status, 301)
+    assert.equal(res.headers.location, '/info#preguntas')
   })
 
   test('unknown /api and /uploads paths answer 404, never the SPA or a listing', async () => {

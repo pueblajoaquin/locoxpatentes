@@ -195,6 +195,22 @@ textarea.input { resize: vertical; display: block; }
 .my-sightings li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
 .my-sighting-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 
+/* home submit card: spans both columns; on wide screens the form and the user's sightings sit
+   side by side (visitors get the prompt on the left and the account buttons on the right) */
+.submit-card.is-visitor > .actions { max-width: 460px; }
+.submit-email { max-width: 640px; }
+@container (min-width: 760px) {
+  .submit-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-6); align-items: start; }
+  .submit-card > .label { grid-column: 1 / -1; }
+  .submit-card > form,
+  .submit-card > .submit-email { grid-column: 1; grid-row: 2; }
+  .submit-card.has-sightings > form > label:first-child { margin-top: 0; }
+  .submit-card > .my-sightings { grid-column: 2; grid-row: 2; align-self: stretch; margin-top: 0; padding-top: 0; padding-left: var(--space-6); border-top: 0; border-left: 1px solid var(--color-border); }
+  .submit-card.is-visitor > p { grid-column: 1; grid-row: 2; margin: 0; align-self: center; }
+  .submit-card.is-visitor > .actions { grid-column: 2; grid-row: 2; align-self: center; max-width: none; }
+  .submit-card.is-visitor > .actions .button { margin-top: 0; }
+}
+
 /* moderation queue (/moderacion): big photo next to the plate to compare them */
 .mod-item { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
 .mod-photo { flex: 2 1 320px; min-width: 0; display: block; background: var(--color-bg); border: 1px dashed var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
@@ -202,12 +218,7 @@ textarea.input { resize: vertical; display: block; }
 .mod-info { flex: 1 1 280px; min-width: 0; max-width: 460px; }
 .mod-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-4); }
 
-/* "how to play" block on the home: open for visitors, collapsed for logged in players */
-.how > details > summary { cursor: pointer; list-style: none; margin-bottom: 0; }
-.how > details > summary::-webkit-details-marker { display: none; }
-.how > details > summary::after { content: '+'; margin-left: auto; color: var(--color-muted); font-size: 24px; line-height: 1; }
-.how > details[open] > summary { margin-bottom: var(--space-4); }
-.how > details[open] > summary::after { content: '–'; }
+/* "how to play": full always-open card on /info */
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-5); }
 .step { flex: 1 1 260px; background: var(--color-bg); border-radius: var(--radius-lg); padding: var(--space-4); }
 .step h3 { margin: var(--space-2) 0; font-size: 22px; text-transform: uppercase; letter-spacing: .04em; }
@@ -224,3 +235,13 @@ textarea.input { resize: vertical; display: block; }
 .plate-examples.wrap .plate-example { flex: 0 0 88px; }
 .plate-sign { flex: none; color: var(--color-muted); font: var(--font-weight-bold) 22px/1 var(--font-display); }
 .how-cta { display: inline-block; margin-top: var(--space-4); color: var(--color-accent); }
+
+/* "FAQ" block on /info: stacked collapsible questions */
+.faq-item { border-top: 1px solid var(--color-border); padding-bottom: var(--space-4); }
+.faq-item:first-of-type { border-top: 0; }
+.faq-item > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; cursor: pointer; list-style: none; color: var(--color-text); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.faq-item > summary::-webkit-details-marker { display: none; }
+.faq-item > summary::after { content: '+'; flex: none; color: var(--color-muted); font-size: 24px; line-height: 1; }
+.faq-item[open] > summary::after { content: '–'; }
+.faq-item > p { margin: 0 0 var(--space-4); }
+.faq-item > p:last-of-type { margin-bottom: 0; }

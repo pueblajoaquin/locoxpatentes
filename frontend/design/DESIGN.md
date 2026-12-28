@@ -37,7 +37,7 @@
 
 | Style | Size | Weight |
 |---|---|---|
-| Large plate | 56–100px | 700 |
+| Large plate | Up to 100px | 700 |
 | Highlighted number | 26px | 700 |
 | Button | 22px | 700 |
 | Section title | 15px | 600 |
@@ -87,22 +87,31 @@
 
 ## Home screen
 
-Visual reference: `frontend/design/inicio-celular.html`
+| Order | Block | Content |
+|---|---|---|
+| 1 | Header | Logo (`frontend/public/favicon.svg`), "LOCOS X PATENTES", menu button (☰); nav links: `Punta actual`, `Enviar`, `Rankings`, `Info` (navigates to `/info`) |
+| 2 | The top to beat | Large plate, avatar, username, date, time as top, sighting photo (4:3 crop, enlarges on tap) |
+| 3 | Primary button | "Registrar nueva patente", yellow, full width, 56px tall; below it, an outlined "Cómo se juega" link to `/info#como-jugar` |
+| 4 | Latest tops | Small plate, username, date and duration as top (`GET /api/history`); shows 4, "Ver todas" expands the list in place |
+| 5 | Rankings | Tabs Avistamientos / Tiempo, top 5 |
+| 6 | Enviar avistamiento | Full-width card (`#submit`) with the plate + photo submission form; on wide screens the form and "Mis envíos" sit side by side (visitors: prompt left, account buttons right); login/email prompts and "Mis envíos" for logged in users |
+
+## Info screen (`/info`)
 
 | Order | Block | Content |
 |---|---|---|
-| 1 | Header | Logo (`frontend/public/favicon.svg`), "LOCOS X PATENTES", menu button (☰) |
-| 2 | The top to beat | Large plate, avatar, username, date, time as top, sighting photo (4:3 crop, enlarges on tap) |
-| 3 | Primary button | "Registrar nueva patente", yellow, full width, 56px tall |
-| 4 | Latest tops | Small plate, username, date and duration as top (`GET /api/history`); shows 4, "Ver todas" expands the list in place |
-| 5 | Rankings | Tabs Avistamientos / Tiempo, top 5 |
+| 1 | Header | Same header with links back to the home anchors (`/#top`, `/#submit`, `/#rankings`); `Info` is marked as the current page (`aria-current="page"`) and the logo goes to `/` |
+| 2 | Cómo se juega | Full-width card (`#como-jugar`) always open with the 3 steps, plate examples and the "Creá tu cuenta y empezá" link to `/#submit` for visitors |
+| 3 | Preguntas frecuentes | Full-width card (`#preguntas`) with 3 collapsible questions (`<details>/<summary>`), all collapsed by default |
+
+The old `/preguntas` route redirects to `/info#preguntas`.
 
 ## Mobile and desktop
 
 | | Mobile | Desktop |
 |---|---|---|
-| Columns | One | Two (from ~860px of content): top + primary button / latest tops + rankings; then submit / how to play |
+| Columns | One | Two (from ~860px of content): top + buttons / latest tops + rankings; then the full-width submit card with two inner columns |
 | Content width | Full, 16px on each side | Max 1200px |
 | Cards | 20px padding, 20px radius | 28px padding, 24px radius |
-| Large plate | Fills the card (62px on a 390px phone; below 56px only on very narrow screens, so it never overflows) | Up to 100px |
+| Large plate | Fills the container up to 100px (62px on a 390px phone), without a fixed floor, so it never overflows | Up to 100px |
 | Menu | ☰ button | Links visible in the header |
