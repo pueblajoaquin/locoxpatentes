@@ -144,6 +144,37 @@ describe('topSince', () => {
   })
 })
 
+describe('reignDurations', () => {
+  const t = (seconds) => new Date(2026, 0, 1, 0, 0, seconds)
+  const now = t(100)
+
+  test('is empty when there are no sightings', () => {
+    assert.deepEqual(logic.reignDurations([], now), [])
+  })
+
+  test('a single sighting lasts until now', () => {
+    assert.deepEqual(logic.reignDurations([{ createdAt: t(40) }], now), [60000])
+  })
+
+  test('each sighting lasts until the next one is created', () => {
+    assert.deepEqual(logic.reignDurations([
+      { createdAt: t(0) },
+      { createdAt: t(30) }
+    ], now), [30000, 70000])
+  })
+
+  test('a sighting sent before the one it replaces lasts 0 and does not overlap', () => {
+    // sorted by sortKey: c (t0), b (t30), a (sent at t10, replaces b)
+    const result = logic.reignDurations([
+      { createdAt: t(0) },
+      { createdAt: t(30) },
+      { createdAt: t(10) }
+    ], now)
+    assert.deepEqual(result, [30000, 0, 70000])
+    assert.equal(result.reduce((sum, ms) => sum + ms, 0), 100000)
+  })
+})
+
 describe('createToken / hashToken', () => {
   test('returns a random hex token and its SHA-256 hash', () => {
     const { token, hash } = createToken()

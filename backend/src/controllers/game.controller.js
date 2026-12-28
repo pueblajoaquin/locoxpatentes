@@ -37,15 +37,26 @@ gameRoutes.get('/top', async (req, res, next) => {
   }
 })
 
-// GET /api/history: from newest to oldest
+// GET /api/history: last 50 from newest to oldest, each with its time as top
 gameRoutes.get('/history', async (req, res, next) => {
   try {
-    const sightings = await Sighting.find(APPROVED)
-      .sort({ createdAt: -1 })
-      .limit(50)
-      .populate('user', 'username')
+    const [sightings, all] = await Promise.all([
+      Sighting.find(APPROVED)
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .populate('user', 'username'),
+      Sighting.find(APPROVED, '_id createdAt')
+        .sort({ sortKey: 1 })
+        .lean()
+    ])
 
-    return res.status(200).json(sightings.map(toPublic))
+    const durations = plateLogic.reignDurations(all, new Date())
+    const durationById = new Map(all.map((sighting, i) => [String(sighting._id), durations[i]]))
+
+    return res.status(200).json(sightings.map((s) => ({
+      ...toPublic(s),
+      durationMs: durationById.get(String(s._id))
+    })))
   } catch (error) {
     next(error)
   }

@@ -50,7 +50,7 @@ The endpoint tests wipe the database in `TEST_MONGODB_URL`, so it must be differ
 - `POST /api/login` - log in, returns a JWT (403 while the email is unverified)
 - `POST /api/sightings` - submit a plate with a photo (multipart: `plate`, `photo`; needs the token and a verified email)
 - `GET /api/top` - current top
-- `GET /api/history` - last 50 sightings
+- `GET /api/history` - last 50 sightings, each with `durationMs` (time as top calculated over all approved sightings)
 - `GET /api/ranking` - times being the top, per user
 - `GET /api/ranking/time` - total time as the top, per user
 

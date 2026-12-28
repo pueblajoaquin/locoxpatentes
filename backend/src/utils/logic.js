@@ -44,6 +44,16 @@ const reignStarts = (sightings) => {
 // since when the current top is the top (null when there are no sightings)
 const topSince = (sightings) => reignStarts(sightings).at(-1) ?? null
 
+// how long each sighting was the top, in ms, with the same rule as computeTimeRanking.
+// sightings: approved ones sorted by sortKey ascending; the last one reigns until now
+const reignDurations = (sightings, now = new Date()) => {
+  const starts = reignStarts(sightings)
+  return sightings.map((sighting, i) => {
+    const end = i + 1 < starts.length ? starts[i + 1] : now
+    return end - starts[i]
+  })
+}
+
 // time as top per user: every approved sighting is the top from its start (see reignStarts)
 // until the start of the next one; the last one, until now.
 // sightings: approved ones, [{ user, createdAt }] sorted by sortKey ascending
@@ -70,5 +80,6 @@ export default {
   isNewerThan,
   isValidPlate,
   topSince,
+  reignDurations,
   computeTimeRanking
 }
