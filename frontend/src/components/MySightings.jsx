@@ -18,7 +18,7 @@ export default function MySightings ({ refreshKey }) {
         setError(null)
       })
       .catch((e) => {
-        if (!cancelled) setError(e.message === 'Failed to fetch' ? 'No se pudieron cargar tus envíos.' : e.message)
+        if (!cancelled) setError(e.message)
       })
     return () => { cancelled = true }
   }, [refreshKey])

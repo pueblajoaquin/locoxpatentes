@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 import * as api from '../api.js'
 
@@ -15,15 +15,30 @@ const IS_MODERATOR_KEY = 'isModerator'
 // a missing key reads as false (sessions from before emails existed have no email)
 const readFlag = (key) => localStorage.getItem(key) === 'true'
 
+const readSession = () => ({
+  username: localStorage.getItem(USERNAME_KEY),
+  emailVerified: readFlag(EMAIL_VERIFIED_KEY),
+  hasEmail: readFlag(HAS_EMAIL_KEY),
+  isModerator: readFlag(IS_MODERATOR_KEY)
+})
+
 export const AuthProvider = ({ children }) => {
-  const [username, setUsername] = useState(localStorage.getItem(USERNAME_KEY))
-  const [emailVerified, setEmailVerified] = useState(() => readFlag(EMAIL_VERIFIED_KEY))
-  const [hasEmail, setHasEmail] = useState(() => readFlag(HAS_EMAIL_KEY))
-  const [isModerator, setIsModerator] = useState(() => readFlag(IS_MODERATOR_KEY))
+  const [username, setUsername] = useState(() => readSession().username)
+  const [emailVerified, setEmailVerified] = useState(() => readSession().emailVerified)
+  const [hasEmail, setHasEmail] = useState(() => readSession().hasEmail)
+  const [isModerator, setIsModerator] = useState(() => readSession().isModerator)
   // login/register dialog (AuthDialog, rendered by the Header): null | 'login' | 'register'
   const [authMode, setAuthMode] = useState(null)
   const openAuth = (mode = 'login') => setAuthMode(mode)
   const closeAuth = () => setAuthMode(null)
+
+  const applyStoredSession = useCallback(() => {
+    const stored = readSession()
+    setUsername(stored.username)
+    setEmailVerified(stored.emailVerified)
+    setHasEmail(stored.hasEmail)
+    setIsModerator(stored.isModerator)
+  }, [])
 
   const saveEmailState = ({ emailVerified, hasEmail }) => {
     localStorage.setItem(EMAIL_VERIFIED_KEY, String(Boolean(emailVerified)))
@@ -51,7 +66,7 @@ export const AuthProvider = ({ children }) => {
   // after opening the verification link in a browser with an open session
   const markEmailVerified = () => saveEmailState({ emailVerified: true, hasEmail: true })
 
-  const logout = () => {
+  const logout = useCallback(() => {
     api.clearToken()
     localStorage.removeItem(USERNAME_KEY)
     localStorage.removeItem(EMAIL_VERIFIED_KEY)
@@ -61,7 +76,17 @@ export const AuthProvider = ({ children }) => {
     setEmailVerified(false)
     setHasEmail(false)
     setIsModerator(false)
-  }
+  }, [])
+
+  // keep this tab in sync with other tabs and close the local session on a 401
+  useEffect(() => {
+    window.addEventListener('storage', applyStoredSession)
+    window.addEventListener('auth:unauthorized', logout)
+    return () => {
+      window.removeEventListener('storage', applyStoredSession)
+      window.removeEventListener('auth:unauthorized', logout)
+    }
+  }, [applyStoredSession, logout])
 
   return (
     <AuthContext.Provider

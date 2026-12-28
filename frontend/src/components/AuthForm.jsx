@@ -55,8 +55,12 @@ export default function AuthForm ({ initialMode = 'login', titleId }) {
   }
 
   const submitRegister = async () => {
+    const trimmedName = name.trim()
+    if (trimmedName.length < 3) {
+      throw new Error('El usuario debe tener al menos 3 caracteres.')
+    }
     const trimmedEmail = email.trim()
-    await register(name.trim(), trimmedEmail, password)
+    await register(trimmedName, trimmedEmail, password)
     setMode('login')
     setPassword('')
     setPending({ email: trimmedEmail })
@@ -93,7 +97,7 @@ export default function AuthForm ({ initialMode = 'login', titleId }) {
         {mode !== 'forgot' && (
           <>
             <label htmlFor='auth-name'>Usuario</label>
-            <input id='auth-name' className='input' value={name} onChange={(e) => setName(e.target.value)} autoComplete='username' required />
+            <input id='auth-name' className='input' value={name} onChange={(e) => setName(e.target.value)} autoComplete='username' minLength={3} required />
           </>
         )}
 
@@ -107,7 +111,7 @@ export default function AuthForm ({ initialMode = 'login', titleId }) {
         {mode !== 'forgot' && (
           <>
             <label htmlFor='auth-password'>Contraseña</label>
-            <input id='auth-password' className='input' type='password' value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+            <input id='auth-password' className='input' type='password' value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 3 : undefined} required />
           </>
         )}
 

@@ -127,7 +127,7 @@ export default function ModerationPage () {
       setQueue(await api.getPending())
       return true
     } catch (e) {
-      setError(e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor.' : e.message)
+      setError(e.message)
       return false
     }
   }, [])
@@ -146,7 +146,7 @@ export default function ModerationPage () {
     try {
       await action()
     } catch (e) {
-      failure = e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor.' : e.message
+      failure = e.message
     }
     await load()
     if (failure) setError(failure)

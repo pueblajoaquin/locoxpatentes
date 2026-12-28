@@ -40,13 +40,31 @@ const MESSAGES_ES = {
   'Internal server error.': 'Error interno del servidor.'
 }
 
+const NETWORK_ERROR = 'No se pudo conectar con el servidor.'
+
+const translateError = (message) => {
+  if (!message) return 'Error inesperado.'
+  if (message.startsWith('User validation failed: username')) {
+    return 'El usuario debe tener al menos 3 caracteres.'
+  }
+  return MESSAGES_ES[message] ?? message
+}
+
 // does the fetch and throws an Error with the backend message on failure
 const request = async (url, options = {}) => {
-  const response = await fetch(url, options)
+  let response
+  try {
+    response = await fetch(url, options)
+  } catch {
+    throw new Error(NETWORK_ERROR)
+  }
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    const error = new Error(MESSAGES_ES[data?.error] ?? data?.error ?? 'Error inesperado.')
+    if (response.status === 401 && options.headers?.Authorization) {
+      window.dispatchEvent(new Event('auth:unauthorized'))
+    }
+    const error = new Error(translateError(data?.error))
     error.status = response.status
     error.data = data
     throw error

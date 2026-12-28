@@ -101,7 +101,7 @@ userRoutes.post('/verify-email', async (request, response) => {
   user.verifyTokenExpires = undefined
   await user.save()
 
-  return response.status(200).json({ message: 'email verified' })
+  return response.status(200).json({ message: 'email verified', username: user.username })
 })
 
 // POST /api/users/resend-verification { email }: same answer whether or not the email exists
