@@ -56,7 +56,7 @@ The endpoint tests wipe the database in `TEST_MONGODB_URL`, so it must be differ
 
 ## Sharing previews
 
-When the app serves `index.html`, Express injects the Open Graph and Twitter Card metas using `APP_URL`, with `frontend/public/og-image.png` as the preview image. `/?p=AB123CD` shows the current top plate and its author in the preview; any other value gets the base preview. Social networks cache previews per URL, so refreshing a cached link may need a debugger tool or a new query parameter.
+When the app serves `index.html`, Express injects the Open Graph and Twitter Card metas using `APP_URL`, with `frontend/public/og-image.png` as the preview image. `/?p=AB123CD` shows the current top plate and its author in the preview; any other value gets the base preview. The current top card has a **Compartir** button that shares `/?p=<plate>` (Web Share API when available, otherwise copies the link to the clipboard). Social networks cache previews per URL, so refreshing a cached link may need a debugger tool or a new query parameter.
 
 ## Deploy
 
