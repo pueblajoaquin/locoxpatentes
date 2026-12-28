@@ -13,6 +13,7 @@ import config from '../src/utils/config.js'
 import User from '../src/models/user.model.js'
 import Sighting from '../src/models/sighting.model.js'
 import plateLogic from '../src/utils/logic.js'
+import { renderIndex } from '../src/utils/og.js'
 import { sentMails, clearSentMails } from '../src/utils/mailer.js'
 import { resetModeratorNotice } from '../src/controllers/sighting.controller.js'
 
@@ -1504,6 +1505,171 @@ describe('malformed requests', () => {
 })
 
 // ---------------------------------------------------------------------------
+// Open Graph preview
+// ---------------------------------------------------------------------------
+
+describe('Open Graph preview', () => {
+  const distDir = path.resolve('dist')
+  const distIndex = path.join(distDir, 'index.html')
+  const frontIndex = path.resolve('../frontend/index.html')
+  const appUrl = config.APP_URL.replace(/\/+$/, '')
+  const htmlTokens = [
+    '<title>%%TITLE%%</title>',
+    '<meta name="description" content="%%DESCRIPTION%%">',
+    '<meta property="og:title" content="%%TITLE%%">',
+    '<meta property="og:description" content="%%DESCRIPTION%%">',
+    '<meta property="og:url" content="%%OG_URL%%">',
+    '<meta property="og:image" content="%%APP_URL%%/og-image.png">'
+  ].join('')
+
+  let distExisted
+  let indexBefore
+
+  before(() => {
+    distExisted = fs.existsSync(distDir)
+    indexBefore = fs.existsSync(distIndex) ? fs.readFileSync(distIndex) : null
+    fs.mkdirSync(distDir, { recursive: true })
+    fs.writeFileSync(distIndex, fs.readFileSync(frontIndex, 'utf8'))
+  })
+
+  after(() => {
+    if (indexBefore !== null) {
+      fs.writeFileSync(distIndex, indexBefore)
+    } else if (fs.existsSync(distIndex)) {
+      fs.unlinkSync(distIndex)
+    }
+    if (!distExisted && fs.existsSync(distDir) && fs.readdirSync(distDir).length === 0) {
+      fs.rmdirSync(distDir)
+    }
+  })
+
+  const approvedSighting = async (username, plate, fields = {}) => {
+    const user = await User.create({ username, passwordHash: 'x' })
+    return Sighting.create(storedSighting(user, plate, { status: 'approved', ...fields }))
+  }
+
+  test('renderIndex fills the base preview with an absolute URL and no double slash', () => {
+    const output = renderIndex(htmlTokens, { appUrl: 'https://locoxpatentes.com///' })
+
+    assert.ok(output.includes('<title>Locos x Patentes</title>'))
+    assert.ok(output.includes('<meta property="og:description" content="Avistá patentes argentinas y convertite en la nueva punta.">'))
+    assert.ok(output.includes('<meta property="og:url" content="https://locoxpatentes.com/">'))
+    assert.ok(output.includes('<meta property="og:image" content="https://locoxpatentes.com/og-image.png">'))
+    assert.doesNotMatch(output, /%%[A-Z_]+%%/)
+  })
+
+  test('renderIndex builds the plate preview and escapes the username', () => {
+    const output = renderIndex(htmlTokens, {
+      appUrl: 'https://example.com/',
+      sighting: {
+        plate: 'AF123BC',
+        username: 'A&B "<x>" \'y\'',
+        createdAt: new Date(2026, 0, 15, 12)
+      }
+    })
+
+    assert.ok(output.includes('<title>La punta es AF 123 BC — Locos x Patentes</title>'))
+    assert.ok(output.includes('<meta property="og:url" content="https://example.com/?p=AF123BC">'))
+    assert.ok(output.includes(
+      '@A&amp;B &quot;&lt;x&gt;&quot; &#39;y&#39; la registró el 15/1/2026. ¿Tenés una patente más nueva?'
+    ))
+    assert.ok(!output.includes('<x>'))
+  })
+
+  test('renderIndex does not expand tokens that come from user data', () => {
+    const output = renderIndex(htmlTokens, {
+      appUrl: 'https://example.com',
+      sighting: {
+        plate: 'AF123BC',
+        username: '%%APP_URL%%',
+        createdAt: new Date(2026, 0, 15, 12)
+      }
+    })
+
+    assert.ok(output.includes('@%%APP_URL%% la registró'))
+    assert.ok(output.includes('content="https://example.com/?p=AF123BC"'))
+  })
+
+  test('GET / serves the base Open Graph tags with config.APP_URL and no-cache', async () => {
+    const res = await api.get('/')
+
+    assert.equal(res.status, 200)
+    assert.match(res.headers['content-type'], /^text\/html; charset=utf-8/)
+    assert.equal(res.headers['cache-control'], 'no-cache')
+    assert.ok(res.text.includes('<meta name="theme-color" content="#14161a" />'))
+    assert.ok(res.text.includes('<meta property="og:title" content="Locos x Patentes" />'))
+    assert.ok(res.text.includes(`<meta property="og:url" content="${appUrl}/" />`))
+    assert.ok(res.text.includes(`<meta property="og:image" content="${appUrl}/og-image.png" />`))
+    assert.ok(res.text.includes(`<meta name="twitter:image" content="${appUrl}/og-image.png" />`))
+    assert.ok(res.text.includes('<title>Locos x Patentes</title>'))
+    assert.doesNotMatch(res.text, /%%[A-Z_]+%%/)
+  })
+
+  test('GET /?p= with the current top shows its plate, author and date', async () => {
+    const createdAt = new Date(2026, 0, 15, 12)
+    await approvedSighting('alice', 'AF123BC', { createdAt })
+
+    const res = await api.get('/?p=af-123-bc')
+
+    assert.equal(res.status, 200)
+    const title = 'La punta es AF 123 BC — Locos x Patentes'
+    const description = '@alice la registró el 15/1/2026. ¿Tenés una patente más nueva?'
+    assert.ok(res.text.includes(`<title>${title}</title>`))
+    assert.ok(res.text.includes(`<meta name="description" content="${description}" />`))
+    assert.ok(res.text.includes(`<meta property="og:title" content="${title}" />`))
+    assert.ok(res.text.includes(`<meta property="og:description" content="${description}" />`))
+    assert.ok(res.text.includes(`<meta name="twitter:title" content="${title}" />`))
+    assert.ok(res.text.includes(`<meta name="twitter:description" content="${description}" />`))
+    assert.ok(res.text.includes(`<meta property="og:url" content="${appUrl}/?p=AF123BC" />`))
+    assert.ok(res.text.includes(`<meta property="og:image" content="${appUrl}/og-image.png" />`))
+    assert.doesNotMatch(res.text, /%%[A-Z_]+%%/)
+  })
+
+  test('an approved plate that is no longer the top gets the base preview', async () => {
+    await approvedSighting('alice', 'AB123CD')
+    await approvedSighting('bob', 'AC123CD')
+
+    const old = await api.get('/?p=AB123CD')
+    assert.ok(old.text.includes('<title>Locos x Patentes</title>'))
+    assert.ok(old.text.includes(`<meta property="og:url" content="${appUrl}/" />`))
+
+    const top = await api.get('/?p=AC123CD')
+    assert.ok(top.text.includes('<title>La punta es AC 123 CD — Locos x Patentes</title>'))
+    assert.ok(top.text.includes(`<meta property="og:url" content="${appUrl}/?p=AC123CD" />`))
+  })
+
+  test('pending, rejected and superseded plates get the base preview', async () => {
+    const user = await User.create({ username: 'alice', passwordHash: 'x' })
+    for (const [status, plate] of [['pending', 'AA000AA'], ['rejected', 'AA001AA'], ['superseded', 'AA002AA']]) {
+      await Sighting.create(storedSighting(user, plate, { status }))
+      const res = await api.get(`/?p=${plate}`)
+      assert.equal(res.status, 200)
+      assert.ok(res.text.includes('<title>Locos x Patentes</title>'), status)
+      assert.ok(res.text.includes(`<meta property="og:url" content="${appUrl}/" />`), status)
+    }
+  })
+
+  test('invalid or unknown ?p= falls back to the base preview', async () => {
+    await approvedSighting('alice', 'AF123BC')
+
+    for (const query of ['?p=not-a-plate', '?p=AB123', '?p=ZZ999ZZ', '?p=', '?p=AF123BC&p=ZZ999ZZ']) {
+      const res = await api.get(`/${query}`)
+      assert.equal(res.status, 200, query)
+      assert.ok(res.text.includes('<title>Locos x Patentes</title>'), query)
+      assert.ok(res.text.includes(`<meta property="og:url" content="${appUrl}/" />`), query)
+    }
+  })
+
+  test('the username in the description is escaped', async () => {
+    await approvedSighting('<b>&"\'', 'AF123BC')
+
+    const res = await api.get('/?p=AF123BC')
+    assert.ok(res.text.includes('@&lt;b&gt;&amp;&quot;&#39; la registró'))
+    assert.ok(!res.text.includes('<b>'))
+  })
+})
+
+// ---------------------------------------------------------------------------
 // App wiring: health check, headers, unknown routes and rate limit
 // ---------------------------------------------------------------------------
 
@@ -1526,6 +1692,7 @@ describe('app', () => {
     for (const url of ['/api/nothing', '/api', '/uploads/nothing.png', '/uploads/', '/uploads/.gitkeep']) {
       const res = await api.get(url)
       assert.equal(res.status, 404, url)
+      assert.ok(!(res.text ?? '').includes('og:title'), url)
     }
   })
 

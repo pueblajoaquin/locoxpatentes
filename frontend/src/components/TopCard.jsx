@@ -4,6 +4,7 @@ import { formatDayTime, formatDuration } from '../format.js'
 import Avatar from './Avatar.jsx'
 import Card from './Card.jsx'
 import Plate from './Plate.jsx'
+import ShareButton from './ShareButton.jsx'
 
 // 4:3 crop of the sighting photo; tapping it opens the whole photo in a modal <dialog>
 function TopPhoto ({ src, alt }) {
@@ -54,6 +55,7 @@ export default function TopCard ({ top }) {
           </div>
         </div>
         <TopPhoto src={top.photoUrl} alt={`Foto de la patente ${top.plate} avistada por ${user}`} />
+        <ShareButton plate={top.plate} />
       </div>
     </Card>
   )
